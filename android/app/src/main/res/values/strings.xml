@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">وظائف مطروح</string>
+    <string name="title_activity_main">وظائف مطروح</string>
+    <string name="package_name">com.matrouhjobs.app</string>
+    <string name="custom_url_scheme">com.matrouhjobs.app</string>
+</resources>

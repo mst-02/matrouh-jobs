@@ -72,31 +72,12 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onSearch }) => {
     setActiveTab('search');
   };
 
-  const handleInstallAndroid = async () => {
+  const handleInstallAndroid = () => {
     if (isInstalled) {
       alert(language === 'ar' ? 'التطبيق مثبت بالفعل ويعمل كأيقونة على شاشة هاتفك!' : 'The app is already installed on your device!');
       return;
     }
-
-    const promptObj = deferredPrompt || (window as any).deferredPrompt;
-
-    if (promptObj) {
-      try {
-        await promptObj.prompt();
-        const choice = await promptObj.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          setDeferredPrompt(null);
-          (window as any).deferredPrompt = null;
-          setInstallSuccessToast(true);
-          setTimeout(() => setInstallSuccessToast(false), 5000);
-        }
-      } catch (err) {
-        console.warn('Install prompt error:', err);
-        setShowAndroidGuide(true);
-      }
-    } else {
-      setShowAndroidGuide(true);
-    }
+    setShowAndroidGuide(true);
   };
 
   return (
@@ -240,14 +221,14 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onSearch }) => {
         </div>
       )}
 
-      {/* Android App Installation Direct Modal */}
+      {/* Android App Installation & APK Download Modal */}
       {showAndroidGuide && (
         <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 animate-in fade-in duration-150">
           <div className="bg-white text-slate-800 w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-slate-200 space-y-4 text-center">
             <div className="flex justify-between items-center pb-2 border-b border-slate-100">
               <div className="flex items-center gap-2 font-black text-sm text-[#0F3D59]">
                 <Smartphone className="w-5 h-5 text-emerald-600" />
-                <span>تثبيت تطبيق وظائف مطروح</span>
+                <span>تطبيق وظائف مطروح (أندرويد)</span>
               </div>
               <button
                 onClick={() => setShowAndroidGuide(false)}
@@ -257,38 +238,42 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onSearch }) => {
               </button>
             </div>
 
-            <div className="space-y-2 text-xs text-slate-600 text-right bg-slate-50 p-3 rounded-2xl border border-slate-100 leading-relaxed font-medium">
-              <p className="font-bold text-[#0F3D59] mb-1">لتثبيت التطبيق على شاشة هاتفك فوراً:</p>
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shrink-0">1</span>
-                <span>اضغط على قائمة المتصفح <strong>(الثلاث نقاط ⋮ بأعلى الشاشة)</strong>.</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center shrink-0">2</span>
-                <span>اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</span>
-              </div>
-            </div>
+            <p className="text-xs text-slate-600 leading-relaxed font-medium">
+              حمّل ملف التطبيق الرسمي المباشر لهواتف أندرويد (APK موقّع وجاهز للتثبيت الفوري):
+            </p>
 
-            {/* Direct Open in Chrome Button for Xiaomi / In-App Browsers */}
             <a
-              href="intent://mst-02.github.io/matrouh-jobs/#Intent;scheme=https;package=com.android.chrome;end"
-              className="w-full py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs flex items-center justify-center gap-2 shadow-sm transition-colors"
+              href="https://github.com/mst-02/matrouh-jobs/releases/download/v1.0/Wazaef_Matrouh.apk"
+              download="Wazaef_Matrouh.apk"
+              onClick={() => setTimeout(() => setShowAndroidGuide(false), 600)}
+              className="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs flex items-center justify-center gap-2 shadow-md transition-transform hover:scale-[1.02]"
             >
-              <span>فتح مباشرة في متصفح Chrome الأصلي</span>
+              <Download className="w-4 h-4" />
+              <span>تحميل وتثبيت التطبيق (APK)</span>
             </a>
 
-            <button
-              onClick={() => {
-                const p = deferredPrompt || (window as any).deferredPrompt;
-                if (p) {
-                  p.prompt();
-                }
-                setShowAndroidGuide(false);
-              }}
-              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md transition-colors"
-            >
-              تم، سأقوم بالتثبيت الآن
-            </button>
+            {(deferredPrompt || (typeof window !== 'undefined' && (window as any).deferredPrompt)) && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const p = deferredPrompt || (window as any).deferredPrompt;
+                  if (p) {
+                    await p.prompt();
+                    const choice = await p.userChoice;
+                    if (choice && choice.outcome === 'accepted') {
+                      setDeferredPrompt(null);
+                      (window as any).deferredPrompt = null;
+                      setInstallSuccessToast(true);
+                      setTimeout(() => setInstallSuccessToast(false), 5000);
+                    }
+                  }
+                  setShowAndroidGuide(false);
+                }}
+                className="w-full py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors"
+              >
+                أو التثبيت السريع عبر المتصفح (PWA)
+              </button>
+            )}
           </div>
         </div>
       )}

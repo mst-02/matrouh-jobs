@@ -1,0 +1,70 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install & Build Web Assets
+        run: |
+          npm install
+          npm run build
+          npx cap sync android
+
+      - name: Build Signed Android APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          BUILD_TOOLS_DIR=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -alias matrouhjobs \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass matrouh1234 -keypass matrouh1234 \
+            -dname "CN=Matrouh Jobs, OU=Mobile, O=MASR JOBS, L=Marsa Matrouh, S=Matrouh, C=EG"
+          "$BUILD_TOOLS_DIR/zipalign" -v -p 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          "$BUILD_TOOLS_DIR/apksigner" sign \
+            --ks release.keystore \
+            --ks-pass pass:matrouh1234 \
+            --key-pass pass:matrouh1234 \
+            --ks-key-alias matrouhjobs \
+            --out ../Wazaef_Matrouh.apk \
+            app/build/outputs/apk/release/app-release-aligned.apk
+          ls -lh ../Wazaef_Matrouh.apk
+
+      - name: Publish APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0 >/dev/null 2>&1; then
+            gh release upload v1.0 Wazaef_Matrouh.apk --clobber
+          else
+            gh release create v1.0 Wazaef_Matrouh.apk \
+              --title "تطبيق وظائف مطروح - Android APK" \
+              --notes "الإصدار الرسمي لتطبيق وظائف مطروح (MASR JOBS) لنظام أندرويد."
+          fi
